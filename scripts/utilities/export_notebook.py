@@ -25,7 +25,7 @@ def is_hidden_cell(cell):
     if cell.cell_type != "code":
         return False
     if first.split(maxsplit=1)[:1] == ["%%sql"]:
-        return body.partition("\n")[0].strip() == "-- hide_cell"
+        return body.partition("\n")[0].strip() in {"-- hide_cell", "# hide_cell"}
     return first.strip() == "# hide_cell"
 
 

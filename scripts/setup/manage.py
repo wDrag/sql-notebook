@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+from shutil import copyfile
 import subprocess
 import sys
 import venv
@@ -36,6 +37,14 @@ def install(python: Path, packages: list[str], *, pdf: bool = False) -> None:
     run(arguments)
 
 
+def install_sql_magic(python: Path) -> None:
+    site_packages = subprocess.check_output(
+        [str(python), "-c", "import sysconfig; print(sysconfig.get_path('purelib'))"],
+        text=True,
+    ).strip()
+    copyfile(ROOT / "sql_notebook_magic.py", Path(site_packages) / "sql_notebook_magic.py")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -62,10 +71,12 @@ def main(argv: list[str] | None = None) -> int:
                     )
                 venv.EnvBuilder(with_pip=True).create(ENVIRONMENT)
             install(python, [], pdf=args.pdf)
+            install_sql_magic(python)
         elif not python.is_file():
             parser.error("Project environment is missing; run: python scripts/setup/manage.py init")
         elif args.command == "install":
             install(python, args.packages, pdf=args.pdf)
+            install_sql_magic(python)
         elif args.command == "test":
             run([str(python), "-m", "unittest", "discover", "-s", "tests", "-v"])
         else:

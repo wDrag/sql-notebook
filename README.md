@@ -41,7 +41,7 @@ unconstrained unless you pass a requirements file to pip directly.
 
 The default environment includes IPython SQL magic, SQLAlchemy, PostgreSQL
 (`psycopg2-binary`) and MySQL (`PyMySQL`) adapters. SQLite comes with Python.
-Load the extension with `%load_ext sql`; supply your actual connection string
+Load the extension with `%load_ext sql_notebook_magic`; supply your actual connection string
 through an environment variable. Keep credentials and sensitive outputs local.
 
 ## SQL Magic commands
@@ -50,7 +50,7 @@ The included [ipython-sql](https://github.com/catherinedevlin/ipython-sql) exten
 runs SQL in notebook cells. Load it in the selected project kernel:
 
 ```python
-%load_ext sql
+%load_ext sql_notebook_magic
 ```
 
 ### Connect to a database
@@ -71,7 +71,9 @@ Keep credentials and database files local.
 ### Queries, parameters, and saved results
 
 `%sql` runs one line. `%%sql` runs the SQL in a whole cell. Bind Python values
-with `:name`; SQL identifiers must still be written as SQL.
+with `:name`; SQL identifiers must still be written as SQL. In `%%sql` cells,
+use `--` for line comments, `/* ... */` for block comments, or put a
+Python-style `#` comment on its own line.
 
 ```python
 value = 123
@@ -137,7 +139,7 @@ original notebook untouched. To omit a cell and its saved output from the PDF,
 put a comment on its own line:
 
 - Python: `# hide_cell` on the first line.
-- SQL: `-- hide_cell` immediately below the `%%sql` header.
+- SQL: `-- hide_cell` or `# hide_cell` immediately below the `%%sql` header.
 - Markdown: `<!-- hide_cell -->` on the first line.
 
 The existing `hide_cell` metadata tag also works for any cell type. A standalone
