@@ -30,6 +30,24 @@ class NotebookPreparationTests(unittest.TestCase):
         self.assertEqual(prepared.cells[0].source, "\n-- preserved indentation\n")
         self.assertEqual(prepared.cells[0].outputs[0].text, "saved output")
 
+    def test_comment_flags_hide_only_cells_with_a_leading_marker(self):
+        code = nbformat.v4.new_code_cell
+        md = nbformat.v4.new_markdown_cell
+        output = nbformat.v4.new_output("stream", name="stdout", text="HIDDEN_OUTPUT")
+        hidden = [
+            code("# hide_cell\nprint(1)", outputs=[output]),
+            code("%%sql\r\n-- hide_cell\r\nSELECT 1", outputs=[output]),
+            code("%%sql result <<\n-- hide_cell\nSELECT 2"),
+            md("<!-- hide_cell -->\nPrivate notes"),
+        ]
+        visible = [
+            md("# hide_cell"), md("Visible\n<!-- hide_cell -->"),
+            code("print(1)\n# hide_cell"), code("# hide_cell example"),
+            code("%%sqlite\n-- hide_cell\nSELECT 1"),
+        ]
+        notebook = nbformat.v4.new_notebook(cells=hidden + visible)
+        self.assertEqual(exporter.prepare_notebook(notebook).cells, visible)
+
     def test_sql_magic_matching_preserves_other_content(self):
         cases = {
             "%%sql\n\n  -- spacing": "\n  -- spacing",

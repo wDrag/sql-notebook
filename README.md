@@ -133,7 +133,14 @@ footers, or page numbers by default; those can be supplied in an optional styles
 Paths are relative to the calling directory. Parent output directories are created
 automatically. Local image paths resolve relative to the notebook directory.
 Export uses saved cells and outputs, **never executes cells**, and leaves the
-original notebook untouched. Cells tagged `hide_cell` are omitted. A standalone
+original notebook untouched. To omit a cell and its saved output from the PDF,
+put a comment on its own line:
+
+- Python: `# hide_cell` on the first line.
+- SQL: `-- hide_cell` immediately below the `%%sql` header.
+- Markdown: `<!-- hide_cell -->` on the first line.
+
+The existing `hide_cell` metadata tag also works for any cell type. A standalone
 leading `%%sql` header is removed for presentation; SQL magics with connection,
 capture, or option arguments stay visible to preserve their meaning. Existing
 PDFs are replaced only after successful rendering; failed renders clean up their

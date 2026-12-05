@@ -16,12 +16,25 @@ import tempfile
 SQL_MAGIC = re.compile(r"\A%%sql[ \t]*(?:\r?\n|\Z)")
 
 
+def is_hidden_cell(cell):
+    if "hide_cell" in cell.get("metadata", {}).get("tags", []):
+        return True
+    first, _, body = cell.source.partition("\n")
+    if cell.cell_type == "markdown":
+        return first.strip() == "<!-- hide_cell -->"
+    if cell.cell_type != "code":
+        return False
+    if first.split(maxsplit=1)[:1] == ["%%sql"]:
+        return body.partition("\n")[0].strip() == "-- hide_cell"
+    return first.strip() == "# hide_cell"
+
+
 def prepare_notebook(notebook):
     """Return a cleaned copy, preserving SQL, outputs, and non-SQL magics."""
     prepared = deepcopy(notebook)
     prepared.cells = [
         cell for cell in prepared.cells
-        if "hide_cell" not in cell.get("metadata", {}).get("tags", [])
+        if not is_hidden_cell(cell)
     ]
     for cell in prepared.cells:
         if cell.cell_type == "code":
