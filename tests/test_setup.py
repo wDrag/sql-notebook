@@ -2,7 +2,9 @@ from contextlib import redirect_stderr
 from io import StringIO
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
+import venv
 from unittest.mock import patch
 
 from scripts.setup import manage
@@ -36,20 +38,50 @@ class SetupTests(unittest.TestCase):
             patch.object(Path, "is_file", return_value=False),
             patch.object(manage.venv, "EnvBuilder") as builder,
             patch.object(manage, "install") as install,
+            patch.object(manage, "install_sql_magic") as install_magic,
         ):
             self.assertEqual(manage.main(["init", "--pdf"]), 0)
         builder.assert_called_once_with(with_pip=True)
         builder.return_value.create.assert_called_once_with(manage.ENVIRONMENT)
         install.assert_called_once_with(manage.environment_python(), [], pdf=True)
+        install_magic.assert_called_once_with(manage.environment_python())
 
     def test_repeated_init_reuses_existing_environment(self):
         with (
             patch.object(Path, "is_file", return_value=True),
             patch.object(manage.venv, "EnvBuilder") as builder,
-            patch.object(manage, "install"),
+            patch.object(manage, "install") as install,
+            patch.object(manage, "install_sql_magic") as install_magic,
         ):
             self.assertEqual(manage.main(["init"]), 0)
         builder.assert_not_called()
+        install.assert_called_once_with(manage.environment_python(), [], pdf=False)
+        install_magic.assert_called_once_with(manage.environment_python())
+
+    def test_install_updates_packages_and_sql_magic(self):
+        with (
+            patch.object(Path, "is_file", return_value=True),
+            patch.object(manage, "install") as install,
+            patch.object(manage, "install_sql_magic") as install_magic,
+        ):
+            self.assertEqual(manage.main(["install", "--pdf", "example>=1"]), 0)
+        install.assert_called_once_with(manage.environment_python(), ["example>=1"], pdf=True)
+        install_magic.assert_called_once_with(manage.environment_python())
+
+    def test_install_sql_magic_copies_module_to_target_environment(self):
+        with tempfile.TemporaryDirectory() as directory:
+            environment = Path(directory).resolve()
+            venv.EnvBuilder(with_pip=False).create(environment)
+            python = manage.environment_python(environment)
+            manage.install_sql_magic(python)
+            # Ignore the checkout and user site when locating the installed module.
+            origin = subprocess.check_output([
+                str(python), "-I", "-c",
+                "import importlib.util; print(importlib.util.find_spec('sql_notebook_magic').origin)",
+            ], text=True)
+            installed = Path(origin.strip()).resolve()
+            self.assertTrue(installed.is_relative_to(environment))
+            self.assertEqual(installed.read_bytes(), (manage.ROOT / "sql_notebook_magic.py").read_bytes())
 
     def test_init_rejects_environment_from_another_operating_system(self):
         stderr = StringIO()
